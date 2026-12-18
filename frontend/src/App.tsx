@@ -74,6 +74,10 @@ function App() {
     setUser(null)
   }
 
+  function handleUserUpdated(updatedUser: AuthUser) {
+    setUser(updatedUser)
+  }
+
   if (isCheckingSession) return <SessionLoadingPage />
   if (!user) {
     return (
@@ -83,7 +87,13 @@ function App() {
       />
     )
   }
-  return <ChatPage user={user} onLogout={handleLogout} />
+  return (
+    <ChatPage
+      user={user}
+      onLogout={handleLogout}
+      onUserUpdated={handleUserUpdated}
+    />
+  )
 }
 
 export default App

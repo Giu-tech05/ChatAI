@@ -18,3 +18,12 @@ export type LoginResponse = {
   token_type: 'bearer'
   user: AuthUser
 }
+
+export type UserProfileUpdate = {
+  display_name: string
+}
+
+export type UserPasswordChange = {
+  current_password: string
+  new_password: string
+}

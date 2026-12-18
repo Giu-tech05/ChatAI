@@ -1,3 +1,4 @@
+export { AccountPage } from './AccountPage'
 export { AdminUsersPage } from './AdminUsersPage'
 export { AuthPage } from './AuthPage'
 export { ChatPage } from './ChatPage'

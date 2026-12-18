@@ -1,4 +1,10 @@
-import type { AuthUser, LoginResponse } from '../types/auth'
+import { authenticatedApiRequest } from './apiClient'
+import type {
+  AuthUser,
+  LoginResponse,
+  UserPasswordChange,
+  UserProfileUpdate,
+} from '../types/auth'
 
 const apiBaseUrl = (
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1'
@@ -51,5 +57,23 @@ export function getCurrentUser(token: string): Promise<AuthUser> {
       throw new Error('Sessione non valida o scaduta.')
     }
     return (await response.json()) as AuthUser
+  })
+}
+
+export function updateCurrentUser(
+  data: UserProfileUpdate,
+): Promise<AuthUser> {
+  return authenticatedApiRequest<AuthUser>('/auth/me', {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
+export function changeCurrentUserPassword(
+  data: UserPasswordChange,
+): Promise<void> {
+  return authenticatedApiRequest<void>('/auth/me/password', {
+    method: 'PUT',
+    body: JSON.stringify(data),
   })
 }

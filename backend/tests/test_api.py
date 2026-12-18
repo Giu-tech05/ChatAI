@@ -876,6 +876,53 @@ def test_authentication_and_conversation_isolation(client: TestClient) -> None:
     )
 
 
+def test_user_can_update_own_profile_and_password(client: TestClient) -> None:
+    updated_profile = client.patch(
+        "/api/v1/auth/me",
+        json={"display_name": "Nome aggiornato"},
+    )
+    assert updated_profile.status_code == 200
+    assert updated_profile.json()["email"] == "primary@example.test"
+    assert updated_profile.json()["display_name"] == "Nome aggiornato"
+
+    incorrect_current_password = client.put(
+        "/api/v1/auth/me/password",
+        json={
+            "current_password": "wrong-password",
+            "new_password": "nuova-password-456",
+        },
+    )
+    assert incorrect_current_password.status_code == 400
+
+    changed_password = client.put(
+        "/api/v1/auth/me/password",
+        json={
+            "current_password": "test-password-123",
+            "new_password": "nuova-password-456",
+        },
+    )
+    assert changed_password.status_code == 204
+    assert client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "primary@example.test",
+            "password": "test-password-123",
+        },
+    ).status_code == 401
+
+    login_with_new_password = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "primary@example.test",
+            "password": "nuova-password-456",
+        },
+    )
+    assert login_with_new_password.status_code == 200
+    assert login_with_new_password.json()["user"]["display_name"] == (
+        "Nome aggiornato"
+    )
+
+
 def test_content_manager_can_only_read_flagged_history(
     client: TestClient,
 ) -> None:

@@ -11,6 +11,7 @@ import {
 } from '../components'
 import { useChat } from '../hooks/useChat'
 import type { AuthUser } from '../types/auth'
+import { AccountPage } from './AccountPage'
 import { AdminUsersPage } from './AdminUsersPage'
 import { DocumentsPage } from './DocumentsPage'
 import { MemoryPage } from './MemoryPage'
@@ -18,13 +19,19 @@ import { MemoryPage } from './MemoryPage'
 type ChatPageProps = {
   user: AuthUser
   onLogout: () => void
+  onUserUpdated: (user: AuthUser) => void
 }
 
-export function ChatPage({ user, onLogout }: ChatPageProps) {
+export function ChatPage({
+  user,
+  onLogout,
+  onUserUpdated,
+}: ChatPageProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isAdminPageOpen, setIsAdminPageOpen] = useState(false)
   const [isMemoryPageOpen, setIsMemoryPageOpen] = useState(false)
   const [isDocumentsPageOpen, setIsDocumentsPageOpen] = useState(false)
+  const [isAccountPageOpen, setIsAccountPageOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const chat = useChat()
   const isWaitingForAttachments =
@@ -42,6 +49,7 @@ export function ChatPage({ user, onLogout }: ChatPageProps) {
       setIsAdminPageOpen(false)
       setIsMemoryPageOpen(false)
       setIsDocumentsPageOpen(false)
+      setIsAccountPageOpen(false)
       setDraft('')
     }
   }
@@ -56,6 +64,7 @@ export function ChatPage({ user, onLogout }: ChatPageProps) {
     chat.selectConversation(conversationId)
     setIsSidebarOpen(false)
     setIsDocumentsPageOpen(false)
+    setIsAccountPageOpen(false)
   }
 
   return (
@@ -74,6 +83,7 @@ export function ChatPage({ user, onLogout }: ChatPageProps) {
 
       <main className="main-panel">
         <ChatHeader
+          accountPanelOpen={isAccountPageOpen}
           adminPanelOpen={isAdminPageOpen}
           apiReady={chat.apiReady}
           isAdministrator={user.role === 'administrator'}
@@ -81,18 +91,27 @@ export function ChatPage({ user, onLogout }: ChatPageProps) {
           onToggleAdmin={() => {
             setIsMemoryPageOpen(false)
             setIsDocumentsPageOpen(false)
+            setIsAccountPageOpen(false)
             setIsAdminPageOpen((open) => !open)
           }}
           onToggleMemory={() => {
             setIsAdminPageOpen(false)
             setIsDocumentsPageOpen(false)
+            setIsAccountPageOpen(false)
             setIsMemoryPageOpen((open) => !open)
           }}
           documentsPanelOpen={isDocumentsPageOpen}
           onToggleDocuments={() => {
             setIsAdminPageOpen(false)
             setIsMemoryPageOpen(false)
+            setIsAccountPageOpen(false)
             setIsDocumentsPageOpen((open) => !open)
+          }}
+          onToggleAccount={() => {
+            setIsAdminPageOpen(false)
+            setIsMemoryPageOpen(false)
+            setIsDocumentsPageOpen(false)
+            setIsAccountPageOpen((open) => !open)
           }}
           onLogout={onLogout}
           onToggleSidebar={() => setIsSidebarOpen((open) => !open)}
@@ -104,6 +123,8 @@ export function ChatPage({ user, onLogout }: ChatPageProps) {
                 ? 'Gestione utenti'
                 : isDocumentsPageOpen
                   ? 'Documenti'
+                  : isAccountPageOpen
+                    ? 'Il mio account'
                   : chat.activeConversation?.title ?? 'Conversazioni'
           }
           userName={user.display_name}
@@ -125,6 +146,8 @@ export function ChatPage({ user, onLogout }: ChatPageProps) {
             }
             onReturnToChat={() => setIsMemoryPageOpen(false)}
           />
+        ) : isAccountPageOpen ? (
+          <AccountPage user={user} onUserUpdated={onUserUpdated} />
         ) : isAdminPageOpen && user.role === 'administrator' ? (
           <AdminUsersPage />
         ) : (

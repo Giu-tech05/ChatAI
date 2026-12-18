@@ -1,10 +1,12 @@
 type ChatHeaderProps = {
+  accountPanelOpen: boolean
   adminPanelOpen: boolean
   apiReady: boolean
   documentsPanelOpen: boolean
   isAdministrator: boolean
   memoryPanelOpen: boolean
   onToggleDocuments: () => void
+  onToggleAccount: () => void
   onToggleAdmin: () => void
   onToggleMemory: () => void
   onLogout: () => void
@@ -15,12 +17,14 @@ type ChatHeaderProps = {
 }
 
 export function ChatHeader({
+  accountPanelOpen,
   adminPanelOpen,
   apiReady,
   documentsPanelOpen,
   isAdministrator,
   memoryPanelOpen,
   onToggleDocuments,
+  onToggleAccount,
   onToggleAdmin,
   onToggleMemory,
   onLogout,
@@ -51,6 +55,16 @@ export function ChatHeader({
         <span>{apiReady ? 'Online' : 'Offline'}</span>
       </div>
       <span className="topbar-user">{userName}</span>
+      <button
+        className="admin-toggle-button account-toggle-button"
+        type="button"
+        aria-pressed={accountPanelOpen}
+        aria-label="Apri il mio account"
+        title="Il mio account"
+        onClick={onToggleAccount}
+      >
+        Account
+      </button>
       {isAdministrator && (
         <button
           className="admin-toggle-button"

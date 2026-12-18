@@ -63,6 +63,10 @@ assegnare gli altri ruoli dall'area Gestione utenti o tramite le API
 documentate su `http://localhost:8000/docs`; l'account amministratore iniziale
 si configura con `CHATIA_ADMIN_EMAIL` e `CHATIA_ADMIN_PASSWORD` nel `.env`
 principale.
+Dal pulsante **Account** nella barra superiore ogni utente può visualizzare la
+propria email e modificare il nome visualizzato. La password può essere
+aggiornata inserendo quella attuale e una nuova password di almeno 12
+caratteri.
 
 Le conversazioni vuote mantengono il titolo **Nuova conversazione**. Al primo
 messaggio, il backend chiede al modello un titolo breve; se non riesce a
@@ -134,7 +138,6 @@ ChatAI/
 ├── backend/              API, persistenza e servizi applicativi
 ├── frontend/             Applicazione descritta in questo README
 ├── dati_test/            Documenti demo importati dal backend in Docker
-├── scripts/              Controlli Git e pipeline CI locali
 ├── docker-compose.yml    Avvio coordinato di API, PostgreSQL e frontend
 └── .env.example          Modello delle variabili locali richieste
 

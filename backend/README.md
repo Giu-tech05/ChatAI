@@ -54,7 +54,6 @@ ChatAI/
 ├── backend/              API FastAPI, logica applicativa e test backend
 ├── frontend/             Interfaccia React e TypeScript
 ├── dati_test/            Documenti di esempio importati da Docker Compose
-├── scripts/              Controlli locali di sicurezza e pipeline CI
 ├── docker-compose.yml    Avvio coordinato di database, API e frontend
 ├── .env.example          Modello di configurazione locale, senza segreti
 └── README.md             Guida generale del progetto
@@ -98,6 +97,10 @@ condivisi, mentre `ai/` isola i diversi provider.
 - `POST /api/v1/auth/register` e `POST /api/v1/auth/login` - registra e
   autentica un utente; usare il token restituito come `Authorization: Bearer`.
 - `GET /api/v1/auth/me` - profilo dell'utente autenticato.
+- `PATCH /api/v1/auth/me` - aggiorna il nome visualizzato dell'utente
+  autenticato.
+- `PUT /api/v1/auth/me/password` - cambia la password verificando quella
+  attuale; la nuova password deve avere almeno 12 caratteri.
 - `POST /api/v1/conversations` - crea una conversazione privata.
 - `GET /api/v1/conversations` - elenca le conversazioni; usare
   `?include_archived=true` per includere quelle archiviate. Gli utenti vedono
