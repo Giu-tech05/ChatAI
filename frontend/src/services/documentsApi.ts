@@ -1,6 +1,8 @@
 import { authenticatedApiBlob, authenticatedApiRequest } from './apiClient'
 import type {
   DocumentCategory,
+  DocumentCategoryCreatePayload,
+  DocumentCategoryUpdatePayload,
   DocumentFilters,
   DocumentListResponse,
   DocumentUpdatePayload,
@@ -29,6 +31,35 @@ export function listDocuments(
 
 export function listDocumentCategories(): Promise<DocumentCategory[]> {
   return authenticatedApiRequest<DocumentCategory[]>('/categories')
+}
+
+export function createDocumentCategory(
+  data: DocumentCategoryCreatePayload,
+): Promise<DocumentCategory> {
+  return authenticatedApiRequest<DocumentCategory>('/categories', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+export function updateDocumentCategory(
+  categoryId: string,
+  data: DocumentCategoryUpdatePayload,
+): Promise<DocumentCategory> {
+  return authenticatedApiRequest<DocumentCategory>(
+    `/categories/${encodeURIComponent(categoryId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    },
+  )
+}
+
+export function deleteDocumentCategory(categoryId: string): Promise<void> {
+  return authenticatedApiRequest<void>(
+    `/categories/${encodeURIComponent(categoryId)}`,
+    { method: 'DELETE' },
+  )
 }
 
 export function getDocument(documentId: string): Promise<KnowledgeDocument> {

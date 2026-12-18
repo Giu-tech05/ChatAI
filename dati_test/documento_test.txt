@@ -1,0 +1,14 @@
+Documento di test
+
+Questo è un documento dimostrativo creato per verificare l'apertura, la lettura e l'elaborazione dei formati di file supportati.
+
+Obiettivo
+Verificare che il programma importi correttamente un file e ne legga il contenuto.
+
+Dati di esempio
+Nome: Mario Rossi | Reparto: Amministrazione | Codice: TEST-001
+
+Note
+Contenuto fittizio. Non contiene dati personali reali né informazioni riservate.
+
+Riga di prova: ABC 123 - àèìòù - fine file.

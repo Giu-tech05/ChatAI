@@ -1,3 +1,5 @@
+export { CategoryCreateForm } from './CategoryCreateForm'
+export { CategoryManagementPanel } from './CategoryManagementPanel'
 export { DocumentDetailPanel } from './DocumentDetailPanel'
 export { DocumentDetails } from './DocumentDetails'
 export { DocumentFilters } from './DocumentFilters'

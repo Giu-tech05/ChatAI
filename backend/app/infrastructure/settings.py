@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     document_storage_dir: Path = Path("./document_storage")
     max_upload_size_bytes: int = Field(default=1024 * 1024, gt=0)
     max_document_text_characters: int = Field(default=8000, gt=0, le=1000000)
+    seed_test_data: bool = False
+    test_data_dir: Path = Path("./dati_test")
+    demo_user_password: SecretStr | None = None
+    demo_content_manager_password: SecretStr | None = None
     jwt_secret: SecretStr = Field(
         default_factory=lambda: SecretStr(secrets.token_urlsafe(48))
     )
@@ -49,6 +53,15 @@ class Settings(BaseSettings):
         if value is None or value == "":
             return SecretStr(secrets.token_urlsafe(48))
         return value
+
+    @field_validator(
+        "demo_user_password",
+        "demo_content_manager_password",
+        mode="before",
+    )
+    @classmethod
+    def empty_demo_passwords_are_unset(cls, value: object) -> object:
+        return None if value == "" else value
 
     model_config = SettingsConfigDict(
         env_prefix="CHATIA_",

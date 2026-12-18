@@ -27,6 +27,7 @@ from .routers.moderation import (
 from .routers.routes import api_router, health_router
 from .routers.token_usage import router as token_usage_router
 from .services.bootstrap import create_bootstrap_admin
+from .services.test_data import seed_test_data
 
 
 def create_app(*, initialize_database: bool = True) -> FastAPI:
@@ -36,6 +37,8 @@ def create_app(*, initialize_database: bool = True) -> FastAPI:
             upgrade_database()
             with SessionLocal() as db:
                 create_bootstrap_admin(db)
+                if settings.seed_test_data:
+                    seed_test_data(db)
         yield
 
     application = FastAPI(

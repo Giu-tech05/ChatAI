@@ -333,7 +333,7 @@ def test_conversation_messages_and_archive_flow(client: TestClient) -> None:
     assert sent.json()["user_message"]["content"] == "Ciao"
     assert sent.json()["user_message"]["role"] == "user"
     assert sent.json()["assistant_message"]["content"].startswith(
-        "system: Rispondi alla domanda"
+        "system: Ogni fonte contiene il testo estratto completo"
     )
     assert "user: Ciao" in sent.json()["assistant_message"]["content"]
     assert sent.json()["assistant_message"]["citations"][0]["title"] == (
@@ -1084,6 +1084,90 @@ def test_document_upload_indexing_download_and_rag_citation(
     assert client.get(f"/api/v1/documents/{document['id']}").status_code == 404
 
 
+def test_category_management_preserves_and_reassigns_documents(
+    client: TestClient,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "document_storage_dir", tmp_path / "documents")
+    assign_role(client, "primary@example.test", "content_manager")
+    first_category = client.post(
+        "/api/v1/categories",
+        json={"name": "Categoria uno"},
+    ).json()
+    second_category = client.post(
+        "/api/v1/categories",
+        json={"name": "Categoria due"},
+    ).json()
+
+    multi_category_upload = client.post(
+        "/api/v1/documents",
+        files={"file": ("multi.txt", b"Documento condiviso.", "text/plain")},
+        data={
+            "category_ids": [
+                first_category["id"],
+                second_category["id"],
+            ]
+        },
+    )
+    single_category_upload = client.post(
+        "/api/v1/documents",
+        files={"file": ("single.txt", b"Documento singolo.", "text/plain")},
+        data={"category_ids": second_category["id"]},
+    )
+    assert multi_category_upload.status_code == 202
+    assert single_category_upload.status_code == 202
+    multi_document_id = multi_category_upload.json()["id"]
+    single_document_id = single_category_upload.json()["id"]
+
+    renamed = client.patch(
+        f"/api/v1/categories/{second_category['id']}",
+        json={"name": "Categoria rinominata"},
+    )
+    assert renamed.status_code == 200
+    renamed_search = client.get(
+        "/api/v1/documents",
+        params={"search": "Categoria rinominata"},
+    )
+    assert single_document_id in {
+        document["id"] for document in renamed_search.json()["items"]
+    }
+
+    deleted = client.delete(
+        f"/api/v1/categories/{first_category['id']}"
+    )
+    assert deleted.status_code == 204
+    multi_document = client.get(
+        f"/api/v1/documents/{multi_document_id}"
+    ).json()
+    assert [category["name"] for category in multi_document["categories"]] == [
+        "Categoria rinominata"
+    ]
+
+    renamed_category_deleted = client.delete(
+        f"/api/v1/categories/{second_category['id']}"
+    )
+    assert renamed_category_deleted.status_code == 204
+    for document_id in (multi_document_id, single_document_id):
+        document = client.get(f"/api/v1/documents/{document_id}").json()
+        assert [category["name"] for category in document["categories"]] == [
+            "Senza categoria"
+        ]
+
+    default_category = next(
+        category
+        for category in client.get("/api/v1/categories").json()
+        if category["name"] == "Senza categoria"
+    )
+    assert client.patch(
+        f"/api/v1/categories/{default_category['id']}",
+        json={"name": "Rinominata"},
+    ).status_code == 409
+    assert client.delete(
+        f"/api/v1/categories/{default_category['id']}"
+    ).status_code == 409
+
+
 def test_chat_calls_provider_without_sources_and_omits_citations(
     client: TestClient,
 ) -> None:
@@ -1293,6 +1377,116 @@ def test_chat_receives_full_content_of_a_small_attached_document(
     assert result.json()["assistant_message"]["citations"][0]["location"] == (
         "Documento completo"
     )
+
+
+def test_chat_receives_full_content_of_a_retrieved_shared_document(
+    client: TestClient,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "document_storage_dir", tmp_path / "documents")
+    assign_role(client, "primary@example.test", "content_manager")
+    CapturingAIProvider.histories = []
+    client.app.dependency_overrides[get_ai_provider] = CapturingAIProvider
+    content = (
+        "Il prodotto Alpha ha prezzo 42. "
+        + "dato generico " * 450
+        + "CODA_COMPLETA_UNICA"
+    )
+    uploaded = client.post(
+        "/api/v1/documents",
+        files={"file": ("catalogo.txt", content.encode(), "text/plain")},
+    )
+    assert uploaded.status_code == 202
+    document = client.get(
+        f"/api/v1/documents/{uploaded.json()['id']}"
+    ).json()
+    assert document["processing_status"] == "ready"
+
+    conversation = client.post(
+        "/api/v1/conversations",
+        json={"title": "Analisi catalogo"},
+    ).json()
+    result = client.post(
+        f"/api/v1/conversations/{conversation['id']}/messages",
+        json={"content": "Quanto costa il prodotto Alpha?"},
+    )
+
+    assert result.status_code == 201
+    system_context = CapturingAIProvider.histories[0][0].content
+    assert "Il prodotto Alpha ha prezzo 42." in system_context
+    assert "CODA_COMPLETA_UNICA" in system_context
+
+
+def test_chat_receives_full_content_of_an_explicitly_selected_document(
+    client: TestClient,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "document_storage_dir", tmp_path / "documents")
+    assign_role(client, "primary@example.test", "content_manager")
+    CapturingAIProvider.histories = []
+    client.app.dependency_overrides[get_ai_provider] = CapturingAIProvider
+    content = "Inizio. " + "nota " * 120 + "FINE_DATI_NON_NELLA_DOMANDA"
+    uploaded = client.post(
+        "/api/v1/documents",
+        files={"file": ("relazione.txt", content.encode(), "text/plain")},
+    )
+    assert uploaded.status_code == 202
+    document = client.get(
+        f"/api/v1/documents/{uploaded.json()['id']}"
+    ).json()
+    assert document["processing_status"] == "ready"
+
+    conversation = client.post(
+        "/api/v1/conversations",
+        json={"title": "Analisi relazione"},
+    ).json()
+    result = client.post(
+        f"/api/v1/conversations/{conversation['id']}/messages",
+        json={
+            "content": "Sviluppa una conclusione ragionata.",
+            "document_ids": [document["id"]],
+        },
+    )
+
+    assert result.status_code == 201
+    system_context = CapturingAIProvider.histories[0][0].content
+    assert "FINE_DATI_NON_NELLA_DOMANDA" in system_context
+    assert result.json()["assistant_message"]["citations"][0]["location"] == (
+        "Documento completo"
+    )
+
+
+def test_chat_rejects_full_document_context_over_budget_without_truncating(
+    client: TestClient,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "document_storage_dir", tmp_path / "documents")
+    monkeypatch.setattr(settings, "ai_context_characters", 1000)
+    assign_role(client, "primary@example.test", "content_manager")
+    CapturingAIProvider.histories = []
+    client.app.dependency_overrides[get_ai_provider] = CapturingAIProvider
+    content = "Il prodotto Alpha ha prezzo 42. " + "dato " * 400
+    uploaded = client.post(
+        "/api/v1/documents",
+        files={"file": ("catalogo.txt", content.encode(), "text/plain")},
+    )
+    assert uploaded.status_code == 202
+
+    conversation = client.post(
+        "/api/v1/conversations",
+        json={"title": "Analisi catalogo"},
+    ).json()
+    result = client.post(
+        f"/api/v1/conversations/{conversation['id']}/messages",
+        json={"content": "Quanto costa il prodotto Alpha?"},
+    )
+
+    assert result.status_code == 413
+    assert "non è stato inviato testo parziale" in result.json()["detail"]
+    assert CapturingAIProvider.histories == []
 
 
 def test_chat_attachment_upload_rejects_files_over_the_byte_limit(

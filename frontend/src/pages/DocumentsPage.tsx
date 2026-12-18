@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import {
+  CategoryCreateForm,
+  CategoryManagementPanel,
   DocumentDetails,
   DocumentFilters,
   DocumentList,
@@ -14,6 +17,8 @@ export function DocumentsPage({
   canManageDocuments,
 }: DocumentsPageProps) {
   const documents = useDocumentsPage()
+  const [isCategoryManagementOpen, setIsCategoryManagementOpen] =
+    useState(false)
 
   return (
     <section className="documents-page" aria-labelledby="documents-title">
@@ -31,26 +36,53 @@ export function DocumentsPage({
           )}
           <span className="admin-count">{documents.page.total} documenti</span>
           {canManageDocuments && (
-            <button
-              className="primary-button"
-              type="button"
-              disabled={
-                documents.isUploading ||
-                Boolean(documents.processingDocumentId)
-              }
-              onClick={() => {
-                documents.setUploadError(null)
-                documents.setIsUploadFormOpen((isOpen) => !isOpen)
-              }}
-            >
-              {documents.isUploading
-                ? 'Caricamento...'
-                : documents.processingDocumentId
-                  ? 'Indicizzazione...'
-                  : documents.isUploadFormOpen
-                    ? 'Chiudi caricamento'
-                    : 'Carica documento'}
-            </button>
+            <>
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => setIsCategoryManagementOpen((isOpen) => !isOpen)}
+              >
+                {isCategoryManagementOpen
+                  ? 'Chiudi gestione'
+                  : 'Gestisci categorie'}
+              </button>
+              <button
+                className="secondary-button"
+                type="button"
+                disabled={documents.isCreatingCategory}
+                onClick={() => {
+                  if (documents.isCategoryFormOpen) {
+                    documents.setIsCategoryFormOpen(false)
+                  } else {
+                    documents.openCategoryForm()
+                  }
+                }}
+              >
+                {documents.isCategoryFormOpen
+                  ? 'Annulla categoria'
+                  : 'Nuova categoria'}
+              </button>
+              <button
+                className="primary-button"
+                type="button"
+                disabled={
+                  documents.isUploading ||
+                  Boolean(documents.processingDocumentId)
+                }
+                onClick={() => {
+                  documents.setUploadError(null)
+                  documents.setIsUploadFormOpen((isOpen) => !isOpen)
+                }}
+              >
+                {documents.isUploading
+                  ? 'Caricamento...'
+                  : documents.processingDocumentId
+                    ? 'Indicizzazione...'
+                    : documents.isUploadFormOpen
+                      ? 'Chiudi caricamento'
+                      : 'Carica documento'}
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -60,6 +92,29 @@ export function DocumentsPage({
           Questo è l’archivio condiviso; il caricamento è riservato ai ruoli
           Gestore contenuti e Amministratore. Per usare file privati in una
           conversazione, torna alla chat e seleziona “Allega file”.
+        </p>
+      )}
+
+      {documents.isCategoryFormOpen && canManageDocuments && (
+        <CategoryCreateForm
+          isCreating={documents.isCreatingCategory}
+          error={documents.categoryActionError}
+          onCancel={() => documents.setIsCategoryFormOpen(false)}
+          onSubmit={documents.handleCreateCategory}
+        />
+      )}
+      {isCategoryManagementOpen && canManageDocuments && (
+        <CategoryManagementPanel
+          categories={documents.categories}
+          isLoading={documents.isLoadingCategories}
+          error={documents.categoryActionError}
+          onUpdate={documents.handleUpdateCategory}
+          onDelete={documents.handleDeleteCategory}
+        />
+      )}
+      {documents.categoryActionNotice && (
+        <p className="admin-feedback success" role="status">
+          {documents.categoryActionNotice}
         </p>
       )}
 

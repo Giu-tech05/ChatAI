@@ -62,7 +62,16 @@ assicurati che Docker Desktop sia avviato.
 2. Aggiorna `.env` senza sovrascrivere le tue altre impostazioni: imposta
    `CHATIA_POSTGRES_PASSWORD` (solo lettere, numeri e trattini),
    `CHATIA_JWT_SECRET`, `CHATIA_ADMIN_EMAIL` e `CHATIA_ADMIN_PASSWORD`.
-   La password admin deve contenere almeno 12 caratteri. Per usare l'Ollama
+   Le password admin e demo devono contenere almeno 12 caratteri. Imposta
+   anche `CHATIA_DEMO_USER_PASSWORD` e
+   `CHATIA_DEMO_CONTENT_MANAGER_PASSWORD`: Compose crea gli account
+   `demo.user@example.test` (ruolo `user`) e
+   `demo.manager@example.test` (ruolo `content_manager`) senza modificare le
+   password di account gia' presenti. I file supportati in `dati_test` vengono
+   importati nella categoria `Dati di test` all'avvio dell'API; la cartella e'
+   montata in sola lettura. Il seeding e' attivo in Compose per impostazione
+   predefinita; per disattivarlo imposta `CHATIA_SEED_TEST_DATA=false`.
+   Per usare l'Ollama
    installato sul computer, imposta `CHATIA_AI_BASE_URL` a
    `http://host.docker.internal:11434/v1` (non `localhost`) e lascia
    `CHATIA_AI_API_MODE=ollama`.
@@ -111,12 +120,14 @@ I file caricati sono salvati nel volume Docker `chatai-documents`, separato
 dallo storage del database e non esposto dal web server. La dimensione massima
 predefinita e' 1 MiB (`CHATIA_MAX_UPLOAD_SIZE_BYTES`); il testo estratto non
 puo' superare 8.000 caratteri per file
-(`CHATIA_MAX_DOCUMENT_TEXT_CHARACTERS`). Per una richiesta di sintesi o analisi
-di un allegato chat entro soglia, il prompt include il documento completo;
-domande puntuali usano invece i frammenti pertinenti. Il contesto del modello
-resta limitato: per più file, analizzali uno alla volta. Timeout, temperatura,
-limite del contesto e numero massimo di frammenti recuperati sono configurabili
-con `CHATIA_AI_TIMEOUT_SECONDS`, `CHATIA_AI_TEMPERATURE`,
+(`CHATIA_MAX_DOCUMENT_TEXT_CHARACTERS`). Per ogni documento recuperato come
+fonte, il prompt include tutto il testo estratto, non solo il frammento usato
+per trovarlo; il modello può ragionare sull'intero contenuto. Se i documenti
+completi e la cronologia superano il budget configurato, l'API restituisce un
+errore invece di inviare testo parziale: restringi i filtri o la cronologia,
+oppure aumenta `CHATIA_AI_CONTEXT_CHARACTERS`. Timeout, temperatura, budget del contesto e
+numero massimo di frammenti usati per il recupero sono configurabili con
+`CHATIA_AI_TIMEOUT_SECONDS`, `CHATIA_AI_TEMPERATURE`,
 `CHATIA_AI_CONTEXT_CHARACTERS` e `CHATIA_AI_MAX_RETRIEVAL_CHUNKS`.
 
 Per vedere lo stato dei servizi e i log:
@@ -254,9 +265,13 @@ L'API backend accetta PDF, DOCX, XLSX e TXT fino a 1 MiB. Il testo estratto e'
 limitato a 8.000 caratteri per file; file che superano il limite non vengono
 indicizzati parzialmente e vanno divisi. L'upload restituisce uno stato iniziale;
 estrazione e indicizzazione proseguono in background. Per riassumere o
-analizzare un allegato chat entro soglia, il modello riceve il testo completo;
-per domande puntuali riceve i frammenti pertinenti. La risposta contiene
-citazioni con documento e posizione.
+analizzare un documento recuperato come fonte, il modello riceve tutto il testo
+estratto e può ragionare sull'intero contenuto; i frammenti servono a trovare le
+fonti e a indicare le citazioni. Se i documenti completi e la cronologia
+superano il budget del contesto, la richiesta fallisce esplicitamente senza
+inviare una versione parziale. Il modello non può analizzare contenuti non estraibili dal formato
+supportato, come testo contenuto solo in immagini scansionate (OCR non incluso).
+La risposta contiene citazioni con documento e posizione.
 Il modello viene interrogato anche quando non vengono trovate fonti
 documentali pertinenti, usando la domanda e la cronologia della conversazione.
 In quel caso la risposta non include citazioni documentali e il modello viene

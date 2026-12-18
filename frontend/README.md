@@ -73,11 +73,23 @@ ricavarlo entro 20 secondi, mantiene il titolo predefinito.
 Nella conversazione usa **Allega file** per caricare PDF, DOCX, XLSX o TXT
 privati di quella chat. Lo stato passa a **Disponibile** al termine
 dell'estrazione; solo allora il documento può fornire fonti e citazioni.
+Per ogni documento recuperato come fonte, il backend invia al modello tutto il
+testo estratto, così può analizzare anche le parti non individuate dai primi
+frammenti di ricerca. Se i documenti completi e la cronologia superano il
+budget di contesto configurato, la richiesta mostra un errore e non invia un
+documento parziale.
 L'invio dei messaggi resta disabilitato durante il caricamento e l'indicizzazione
 degli allegati. Rimuovendo un allegato si elimina anche il relativo file e indice. I filtri
 **Fonti per la risposta** limitano l'archivio condiviso; gli allegati della
 chat restano inclusi. Per caricare un documento condiviso si usa invece la
 pagina **Documenti**, riservata ai ruoli `content_manager` e `administrator`.
+Da **Documenti**, gli stessi ruoli possono creare una categoria con
+**Nuova categoria**; con **Gestisci categorie** possono rinominarla o
+modificarne la descrizione ed eliminarla. Eliminare una categoria non elimina i
+documenti: le altre categorie restano assegnate e i documenti senza categorie
+vengono spostati in **Senza categoria**, che è una categoria di sistema e non
+può essere modificata o eliminata. Le categorie sono selezionabili per i
+documenti e nei filtri di ricerca.
 
 La chat interroga il modello configurato anche quando non trova frammenti
 documentali pertinenti. In questo caso la risposta non include citazioni
@@ -117,12 +129,37 @@ npm run lint
 
 ## Struttura del frontend
 
-- `src/pages`: schermate e composizione delle viste principali.
-- `src/components`: componenti riutilizzabili; i componenti dell'archivio sono
-  raggruppati in `src/components/documents`.
-- `src/hooks`: stato e flussi asincroni delle pagine.
-- `src/services` e `src/types`: comunicazione API e contratti TypeScript.
-- `src/styles`: fogli CSS divisi per area dell'interfaccia.
+```text
+ChatAI/
+├── backend/              API, persistenza e servizi applicativi
+├── frontend/             Applicazione descritta in questo README
+├── dati_test/            Documenti demo importati dal backend in Docker
+├── scripts/              Controlli Git e pipeline CI locali
+├── docker-compose.yml    Avvio coordinato di API, PostgreSQL e frontend
+└── .env.example          Modello delle variabili locali richieste
 
-`src/App.tsx` gestisce il ripristino della sessione e seleziona la pagina
-iniziale; il markup delle schermate vive in `src/pages`.
+frontend/
+├── public/               File statici serviti senza elaborazione
+├── src/
+│   ├── assets/           Immagini e risorse importate dall'interfaccia
+│   ├── components/       Componenti riutilizzabili della UI
+│   │   └── documents/    Form, filtri e viste per documenti e categorie
+│   ├── hooks/            Stato e flussi asincroni delle pagine
+│   ├── pages/            Schermate di chat, accesso, documenti e gestione
+│   ├── services/         Client HTTP e chiamate alle API
+│   ├── styles/           CSS organizzato per area dell'interfaccia
+│   ├── types/            Tipi TypeScript dei dati applicativi
+│   ├── utils/            Funzioni condivise e utilità
+│   ├── App.tsx           Ripristino sessione e selezione della schermata
+│   ├── main.tsx          Punto d'ingresso React
+│   └── index.css         Stili globali
+├── Dockerfile            Build del frontend e immagine Nginx
+├── nginx.conf            Hosting statico e proxy delle richieste API
+├── package.json          Dipendenze e comandi npm
+└── vite.config.ts        Configurazione di sviluppo e build Vite
+```
+
+Le pagine compongono i componenti e delegano stato e operazioni asincrone ai
+hook. I servizi incapsulano la comunicazione con il backend; `types/` definisce
+i contratti condivisi con la UI. `App.tsx` gestisce il ripristino della
+sessione e sceglie la schermata iniziale, mentre `main.tsx` avvia React.

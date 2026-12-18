@@ -12,6 +12,13 @@ export type DocumentCategory = {
   updated_at: string
 }
 
+export type DocumentCategoryCreatePayload = {
+  name: string
+  description: string | null
+}
+
+export type DocumentCategoryUpdatePayload = DocumentCategoryCreatePayload
+
 export type KnowledgeDocument = {
   id: string
   original_name: string | null

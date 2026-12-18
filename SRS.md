@@ -47,7 +47,7 @@ Sono fuori ambito per la prima versione, salvo successiva approvazione:
 | Chat | Conversazione composta da domande dell'utente e risposte AI. |
 | Fonte | Documento, pagina, foglio o sezione usata per generare una risposta. |
 | Ollama | Runtime locale utilizzato per eseguire il modello linguistico e generare le risposte senza ricorrere alle API OpenAI. |
-| RAG | Recupero di frammenti pertinenti dai documenti e loro utilizzo come contesto per la generazione della risposta. |
+| RAG | Recupero di frammenti pertinenti per individuare fonti documentali e uso del testo estratto completo di tali fonti come contesto per la generazione della risposta. |
 
 ## 4. Attori
 
@@ -110,12 +110,12 @@ La priorità segue la scala: **Must** obbligatorio per la prima release, **Shoul
 
 ### 5.4 Chat AI locale con Ollama
 
-Nella prima release la componente AI deve usare Ollama installato sulla macchina o sulla rete privata dell'applicazione. Le risposte devono basarsi sulla domanda, sulla cronologia necessaria e, quando pertinenti, sui frammenti testuali recuperati dai documenti; se non sono disponibili fonti, Ollama può rispondere usando la propria conoscenza generale. Non devono essere integrate o invocate le API OpenAI. L'integrazione con Ollama deve essere isolata dietro un'interfaccia applicativa per consentire la sostituzione del modello senza modificare il contratto della UI o delle API esterne.
+Nella prima release la componente AI deve usare Ollama installato sulla macchina o sulla rete privata dell'applicazione. Le risposte devono basarsi sulla domanda, sulla cronologia necessaria e, quando pertinenti, sul testo estratto completo dei documenti individuati tramite i frammenti di ricerca; se non sono disponibili fonti, Ollama può rispondere usando la propria conoscenza generale. Non devono essere integrate o invocate le API OpenAI. L'integrazione con Ollama deve essere isolata dietro un'interfaccia applicativa per consentire la sostituzione del modello senza modificare il contratto della UI o delle API esterne.
 
 | ID | Priorità | Requisito |
 |---|---|---|
 | FR-AI-001 | Must | L'utente deve poter creare una conversazione e inviare domande testuali. |
-| FR-AI-002 | Must | Il sistema deve recuperare dai documenti indicizzati i frammenti testuali pertinenti e inviarli a Ollama come contesto della domanda. |
+| FR-AI-002 | Must | Il sistema deve usare i frammenti per individuare i documenti pertinenti e inviare a Ollama tutto il testo estratto di ogni documento recuperato, così che il modello possa ragionare sull'intero contenuto. Se i documenti completi e la cronologia superano il budget del contesto, deve restituire un errore esplicito senza inviare contenuto parziale. |
 | FR-AI-003 | Must | L'utente deve poter limitare la domanda a uno o più documenti o categorie; in assenza di filtro la ricerca deve comprendere tutti i documenti per lui accessibili. |
 | FR-AI-004 | Must | Ogni risposta generata deve mostrare i documenti fonte e, ove disponibile, pagina, foglio o sezione dei frammenti forniti a Ollama. |
 | FR-AI-005 | Must | Se non sono recuperate fonti sufficienti, il sistema deve comunque interrogare Ollama usando la domanda e la cronologia, senza dichiarare di aver consultato documenti né inventare citazioni. |
@@ -326,7 +326,7 @@ I valori numerici seguenti sono obiettivi proposti e devono essere confermati co
 
 1. L'utente inserisce una domanda e, facoltativamente, seleziona documenti o categorie.
 2. Il sistema valida l'accesso e recupera i frammenti pertinenti.
-3. Il sistema costruisce il prompt con istruzioni, domanda e frammenti recuperati e lo invia al modello locale tramite Ollama.
+3. Il sistema costruisce il prompt con istruzioni, domanda, cronologia e testo estratto completo dei documenti recuperati e lo invia al modello locale tramite Ollama.
 4. La UI presenta risposta e riferimenti alle fonti.
 5. Se non esistono fonti sufficienti, la risposta lo comunica esplicitamente.
 
@@ -345,7 +345,7 @@ I valori numerici seguenti sono obiettivi proposti e devono essere confermati co
 | AC-002 | Un file con estensione o MIME non supportato viene rifiutato con errore chiaro e senza essere indicizzato. |
 | AC-003 | La scheda di ogni documento mostra tutti i metadati obbligatori e permette di modificare quelli previsti. |
 | AC-004 | È possibile creare una categoria, associarla a un documento e filtrare l'elenco usando tale categoria. |
-| AC-005 | Una domanda la cui risposta è contenuta in un documento disponibile produce tramite Ollama una risposta testuale con almeno una fonte apribile e pertinente. |
+| AC-005 | Una domanda la cui risposta è contenuta in un documento disponibile invia a Ollama l'intero testo estratto del documento, anche le parti non restituite dai frammenti di ricerca, e produce una risposta testuale con almeno una fonte apribile e pertinente. |
 | AC-006 | Una domanda senza fonti sufficienti interroga Ollama e restituisce una risposta senza citazioni documentali; la risposta non deve affermare di essere basata su documenti. |
 | AC-007 | La selezione di un documento o categoria limita effettivamente le fonti usate dalla risposta. |
 | AC-008 | Dopo l'eliminazione, il documento non appare nell'elenco, non è scaricabile e non è usato nelle nuove risposte. |
@@ -359,6 +359,7 @@ I valori numerici seguenti sono obiettivi proposti e devono essere confermati co
 | AC-016 | Durante una domanda viene contattato esclusivamente l'endpoint Ollama configurato e non viene effettuata alcuna chiamata verso OpenAI o altri servizi AI esterni. |
 | AC-017 | Se Ollama è arrestato o il modello configurato non è disponibile, UI e API restituiscono un errore gestito e la conversazione rimane integra. |
 | AC-018 | Cambiando il nome del modello nella configurazione, il backend usa il nuovo modello Ollama senza modifiche al codice. |
+| AC-019 | Se il testo completo dei documenti recuperati e la cronologia superano il budget configurato, l'API restituisce un errore gestito e non invia al modello una versione troncata. |
 
 ## 11. Tracciabilità rispetto alla README
 

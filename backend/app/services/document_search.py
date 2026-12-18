@@ -8,7 +8,6 @@ from sqlalchemy import and_, false, or_, select, true
 from sqlalchemy.orm import Session, selectinload
 
 from ..infrastructure.models import ContentDocument, DocumentCategory, DocumentChunk
-from ..infrastructure.settings import settings
 from .document_processing import CHUNK_SIZE, _split_text
 
 
@@ -78,7 +77,8 @@ def retrieve_relevant_chunks(
     limit: int = 5,
 ) -> list[RetrievedChunk]:
     terms = _query_terms(query)
-    if not terms:
+    requested_document_ids = set(document_ids or [])
+    if not terms and not requested_document_ids:
         return []
 
     statement = (
@@ -130,11 +130,21 @@ def retrieve_relevant_chunks(
 
     documents = db.scalars(statement).unique().all()
     is_document_query = _is_document_query(query, documents)
-    required_matches = 1 if len(terms) <= 2 else max(2, ceil(len(terms) * 0.2))
+    required_match_count = (
+        1 if len(terms) <= 2 else max(2, ceil(len(terms) * 0.2))
+    )
     matches: list[RetrievedChunk] = []
-    document_chunks: dict[UUID, list[tuple[str, str]]] = {}
-    matched_document_ids: set[UUID] = set()
     for document in documents:
+        if document.id in requested_document_ids:
+            matches.append(
+                RetrievedChunk(
+                    document=document,
+                    text=document.content or "",
+                    location="Documento completo",
+                    score=1.0,
+                )
+            )
+            continue
         chunks = [
             (chunk.text, chunk.location)
             for chunk in sorted(document.chunks, key=lambda item: item.ordinal)
@@ -144,7 +154,6 @@ def retrieve_relevant_chunks(
                 (chunk.text, chunk.location)
                 for chunk in _split_text(document.content, "Documento")
             ]
-        document_chunks[document.id] = chunks
         normalized_title = _normalize(
             " ".join(
                 filter(
@@ -163,9 +172,8 @@ def retrieve_relevant_chunks(
                 term in normalized_text or term in normalized_title
                 for term in terms
             )
-            if matched_terms < required_matches:
+            if matched_terms < required_match_count:
                 continue
-            matched_document_ids.add(document.id)
             matches.append(
                 RetrievedChunk(
                     document=document,
@@ -176,40 +184,26 @@ def retrieve_relevant_chunks(
             )
 
     if is_document_query and conversation_id is not None:
-        for document in documents:
-            if (
-                document.conversation_id != conversation_id
-                or document.id in matched_document_ids
-            ):
-                continue
-            matches.extend(
-                RetrievedChunk(
-                    document=document,
-                    text=text[:CHUNK_SIZE],
-                    location=location,
-                    score=0.0,
-                )
-                for text, location in document_chunks[document.id][:limit]
+        attachment_documents = [
+            document
+            for document in documents
+            if document.conversation_id == conversation_id
+        ]
+        attachment_ids = {document.id for document in attachment_documents}
+        matches = [
+            match
+            for match in matches
+            if match.document.id not in attachment_ids
+        ]
+        matches.extend(
+            RetrievedChunk(
+                document=document,
+                text=document.content or "",
+                location="Documento completo",
+                score=1.0,
             )
-
-        for document in documents:
-            if (
-                document.conversation_id != conversation_id
-                or not document.content
-                or len(document.content) > settings.max_document_text_characters
-            ):
-                continue
-            matches = [
-                match for match in matches if match.document.id != document.id
-            ]
-            matches.append(
-                RetrievedChunk(
-                    document=document,
-                    text=document.content,
-                    location="Documento completo",
-                    score=1.0,
-                )
-            )
+            for document in attachment_documents
+        )
 
     matches.sort(
         key=lambda item: (
@@ -221,4 +215,24 @@ def retrieve_relevant_chunks(
         ),
         reverse=True,
     )
-    return matches[:limit]
+    priority_matches = [
+        match
+        for match in matches
+        if match.document.id in requested_document_ids
+        or (
+            is_document_query
+            and conversation_id is not None
+            and match.document.conversation_id == conversation_id
+        )
+    ]
+    priority_document_ids = {
+        match.document.id for match in priority_matches
+    }
+    other_matches = [
+        match
+        for match in matches
+        if match.document.id not in priority_document_ids
+    ]
+    return priority_matches + other_matches[
+        : max(0, limit - len(priority_matches))
+    ]

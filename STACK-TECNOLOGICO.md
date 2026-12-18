@@ -42,9 +42,11 @@
 - E' supportato anche un endpoint **OpenAI-compatible** raggiungibile solo
   dalla rete locale o privata. La chiave API e' opzionale e viene usata solo
   per questi endpoint; la validazione del backend rifiuta endpoint pubblici.
-- Il flusso RAG corrente esegue ricerca lessicale sui documenti autorizzati,
-  costruisce frammenti con riferimenti alle posizioni e restituisce citazioni.
-  Non genera o archivia embedding e non esegue ricerca semantica.
+- Il flusso RAG corrente usa la ricerca lessicale per selezionare le fonti e
+  localizzare le citazioni; per ogni documento recuperato fornisce al modello
+  tutto il testo estratto, se rientra nel budget del contesto. In caso contrario
+  la richiesta fallisce senza inviare testo parziale. Non genera o archivia
+  embedding e non esegue ricerca semantica.
 - L'estrazione supporta **PDF** (`pypdf`), **DOCX** (`python-docx`),
   **XLSX** (`openpyxl`) e **TXT**. L'indicizzazione in background usa le
   `BackgroundTasks` di FastAPI.

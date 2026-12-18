@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
+  createDocumentCategory as createDocumentCategoryRequest,
+  deleteDocumentCategory as deleteDocumentCategoryRequest,
   deleteDocument as deleteDocumentRequest,
   downloadDocument as downloadDocumentRequest,
   getDocument,
@@ -7,10 +9,13 @@ import {
   listDocuments,
   replaceDocumentFile as replaceDocumentFileRequest,
   updateDocument as updateDocumentRequest,
+  updateDocumentCategory as updateDocumentCategoryRequest,
   uploadDocument as uploadDocumentRequest,
 } from '../services/documentsApi'
 import type {
   DocumentCategory,
+  DocumentCategoryCreatePayload,
+  DocumentCategoryUpdatePayload,
   DocumentFilters,
   DocumentListResponse,
   DocumentUpdatePayload,
@@ -31,6 +36,14 @@ type DocumentAction =
 
 export function useDocumentsPage() {
   const [categories, setCategories] = useState<DocumentCategory[]>([])
+  const [isCategoryFormOpen, setIsCategoryFormOpen] = useState(false)
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false)
+  const [categoryActionError, setCategoryActionError] = useState<string | null>(
+    null,
+  )
+  const [categoryActionNotice, setCategoryActionNotice] = useState<
+    string | null
+  >(null)
   const [filters, setFilters] =
     useState<DocumentFilters>(INITIAL_DOCUMENT_FILTERS)
   const [appliedFilters, setAppliedFilters] =
@@ -229,6 +242,126 @@ export function useDocumentsPage() {
     }
   }
 
+  function openCategoryForm() {
+    setCategoryActionError(null)
+    setCategoryActionNotice(null)
+    setIsCategoryFormOpen(true)
+  }
+
+  async function handleCreateCategory(
+    data: DocumentCategoryCreatePayload,
+  ): Promise<boolean> {
+    setIsCreatingCategory(true)
+    setCategoryActionError(null)
+    setCategoryActionNotice(null)
+    try {
+      const category = await createDocumentCategoryRequest(data)
+      setCategories((current) =>
+        [...current.filter((item) => item.id !== category.id), category].sort(
+          (left, right) => left.name.localeCompare(right.name),
+        ),
+      )
+      setCategoryError(null)
+      setCategoryActionNotice(`Categoria "${category.name}" creata.`)
+      setIsCategoryFormOpen(false)
+      return true
+    } catch (requestError) {
+      setCategoryActionError(getErrorMessage(requestError))
+      return false
+    } finally {
+      setIsCreatingCategory(false)
+    }
+  }
+
+  async function handleUpdateCategory(
+    categoryId: string,
+    data: DocumentCategoryUpdatePayload,
+  ): Promise<boolean> {
+    setCategoryActionError(null)
+    setCategoryActionNotice(null)
+    try {
+      const updated = await updateDocumentCategoryRequest(categoryId, data)
+      setCategories((current) =>
+        current
+          .map((category) => (category.id === updated.id ? updated : category))
+          .sort((left, right) => left.name.localeCompare(right.name)),
+      )
+      const updateDocumentCategories = (document: KnowledgeDocument) => ({
+        ...document,
+        categories: document.categories.map((category) =>
+          category.id === updated.id ? updated : category,
+        ),
+      })
+      setPage((current) => ({
+        ...current,
+        items: current.items.map(updateDocumentCategories),
+      }))
+      setSelectedDocument((current) =>
+        current ? updateDocumentCategories(current) : current,
+      )
+      setCategoryError(null)
+      setCategoryActionNotice(`Categoria "${updated.name}" aggiornata.`)
+      setIsLoading(true)
+      setListRefreshKey((current) => current + 1)
+      return true
+    } catch (requestError) {
+      setCategoryActionError(getErrorMessage(requestError))
+      return false
+    }
+  }
+
+  async function handleDeleteCategory(categoryId: string): Promise<boolean> {
+    const category = categories.find((item) => item.id === categoryId)
+    if (!category) {
+      setCategoryActionError('La categoria selezionata non è più disponibile.')
+      return false
+    }
+    setCategoryActionError(null)
+    setCategoryActionNotice(null)
+    try {
+      await deleteDocumentCategoryRequest(categoryId)
+      setCategories((current) =>
+        current.filter((item) => item.id !== categoryId),
+      )
+      setFilters((current) =>
+        current.categoryId === categoryId
+          ? { ...current, categoryId: '' }
+          : current,
+      )
+      setAppliedFilters((current) =>
+        current.categoryId === categoryId
+          ? { ...current, categoryId: '' }
+          : current,
+      )
+      if (appliedFilters.categoryId === categoryId) {
+        setPage((current) => ({ ...current, offset: 0 }))
+      }
+      setCategoryError(null)
+      setCategoryActionNotice(
+        `Categoria "${category.name}" eliminata. I documenti sono stati mantenuti.`,
+      )
+      setIsLoading(true)
+      setListRefreshKey((current) => current + 1)
+      if (selectedDocumentId) {
+        setIsLoadingDetail(true)
+        try {
+          const refreshed = await getDocument(selectedDocumentId)
+          setSelectedDocument(refreshed)
+          setDetailError(null)
+        } catch (requestError) {
+          setSelectedDocument(null)
+          setDetailError(getErrorMessage(requestError))
+        } finally {
+          setIsLoadingDetail(false)
+        }
+      }
+      return true
+    } catch (requestError) {
+      setCategoryActionError(getErrorMessage(requestError))
+      return false
+    }
+  }
+
   async function handleUpdateDocument(
     document: KnowledgeDocument,
     data: DocumentUpdatePayload,
@@ -406,6 +539,15 @@ export function useDocumentsPage() {
 
   return {
     categories,
+    isCategoryFormOpen,
+    setIsCategoryFormOpen,
+    isCreatingCategory,
+    categoryActionError,
+    categoryActionNotice,
+    openCategoryForm,
+    handleCreateCategory,
+    handleUpdateCategory,
+    handleDeleteCategory,
     filters,
     setFilters,
     page,

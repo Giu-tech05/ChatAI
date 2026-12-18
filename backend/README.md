@@ -22,6 +22,14 @@ il primo amministratore, valorizza `CHATIA_ADMIN_EMAIL` e
 `CHATIA_ADMIN_PASSWORD` (almeno 12 caratteri) prima del primo avvio. Il backend
 crea l'account solo se quell'email non e' gia' registrata; non promuove account
 esistenti. La chiave AI non va inserita nel codice.
+In Docker Compose il seeding demo e' attivo di default: imposta
+`CHATIA_DEMO_USER_PASSWORD` e `CHATIA_DEMO_CONTENT_MANAGER_PASSWORD` con
+password di almeno 12 caratteri; per sicurezza e' consigliato usare valori
+diversi. Crea `demo.user@example.test`
+(ruolo `user`) e `demo.manager@example.test` (ruolo `content_manager`) senza
+modificare gli account esistenti. A ogni avvio importa o aggiorna i file PDF,
+DOCX, XLSX e TXT di `dati_test` nella categoria `Dati di test`; imposta
+`CHATIA_SEED_TEST_DATA=false` per disattivare il seeding.
 
 Se si avvia il backend direttamente e `CHATIA_JWT_SECRET` e' vuoto, il segreto
 JWT viene generato casualmente a ogni avvio e i token precedenti non sono piu'
@@ -39,12 +47,45 @@ All'avvio, Alembic applica lo schema; la migrazione iniziale aggiunge le nuove
 tabelle e il proprietario alle conversazioni esistenti senza cancellare i
 messaggi gia' salvati.
 
-## API
+## Struttura del progetto
 
-Il codice e' organizzato per responsabilita': `app/routers` espone gli
-endpoint, `app/services` gestisce i casi d'uso, `app/domain` contiene gli
-schemi condivisi e `app/infrastructure` configura SQLAlchemy e i modelli
-persistiti.
+```text
+ChatAI/
+├── backend/              API FastAPI, logica applicativa e test backend
+├── frontend/             Interfaccia React e TypeScript
+├── dati_test/            Documenti di esempio importati da Docker Compose
+├── scripts/              Controlli locali di sicurezza e pipeline CI
+├── docker-compose.yml    Avvio coordinato di database, API e frontend
+├── .env.example          Modello di configurazione locale, senza segreti
+└── README.md             Guida generale del progetto
+```
+
+Il backend e' suddiviso per responsabilita':
+
+```text
+backend/
+├── app/
+│   ├── ai/               Adattatori e integrazioni con i modelli AI
+│   ├── domain/           Schemi e tipi del dominio
+│   ├── infrastructure/   Database, modelli SQLAlchemy, impostazioni ed errori
+│   ├── routers/          Endpoint HTTP e dipendenze delle API
+│   ├── services/         Casi d'uso, chat, documenti, ricerca e bootstrap
+│   ├── main.py           Creazione dell'app FastAPI e ciclo di avvio
+│   ├── security.py       Hash password e gestione dei token
+│   └── requirements.txt  Dipendenze runtime
+├── alembic/              Configurazione e versioni delle migrazioni database
+├── tests/                Test API, servizi, migrazioni e configurazione
+├── Dockerfile            Immagine del backend
+├── alembic.ini           Configurazione di Alembic
+└── requirements-dev.txt  Dipendenze runtime e strumenti di test
+```
+
+All'interno di `app/`, i router traducono le richieste HTTP in operazioni dei
+servizi; i servizi applicano le regole del caso d'uso e usano i modelli e gli
+strumenti configurati in `infrastructure/`. `domain/` raccoglie gli schemi
+condivisi, mentre `ai/` isola i diversi provider.
+
+## API
 
 - `GET /api/v1/health` - stato del processo (liveness).
 - `GET /api/v1/health/ready` - verifica della connessione al database
@@ -82,7 +123,10 @@ persistiti.
   API testuale mantenuta per compatibilita' con record/documenti precedenti.
 - `GET/POST /api/v1/categories`, `PATCH/DELETE /api/v1/categories/{id}` -
   gestione delle categorie; creazione, modifica ed eliminazione richiedono il
-  ruolo `content_manager` o `administrator`.
+  ruolo `content_manager` o `administrator`. La rinomina aggiorna i riferimenti
+  ai documenti; l'eliminazione non elimina i documenti e conserva le altre
+  categorie assegnate. Se un documento non ne ha altre, viene assegnato a
+  `Senza categoria`, categoria di sistema non modificabile né eliminabile.
 - `GET/POST /api/v1/documents`, `GET/PATCH/DELETE /api/v1/documents/{id}` -
   elenco paginato, upload multipart, lettura e aggiornamento metadati,
   eliminazione di documenti.
@@ -147,10 +191,12 @@ predefinito per il file originale e' 1 MiB, configurabile con
 `CHATIA_MAX_UPLOAD_SIZE_BYTES`. Il testo estratto e' limitato a 8.000 caratteri
 per file (`CHATIA_MAX_DOCUMENT_TEXT_CHARACTERS`): i file oltre soglia vengono
 segnalati come non elaborabili, senza indicizzare testo parziale. Quando si
-chiede di riassumere o analizzare un allegato di chat entro soglia, il prompt
-include il testo completo; le domande specifiche continuano a usare i frammenti
-pertinenti. Il contenuto completo di piu' file potrebbe superare il budget del
-contesto configurato.
+usa un documento come fonte, il prompt include tutto il testo estratto e non
+solo i frammenti usati per trovarlo; il modello può ragionare sull'intero
+contenuto. Se i documenti completi e la cronologia superano
+`CHATIA_AI_CONTEXT_CHARACTERS`, l'API restituisce un errore esplicito senza
+inviare testo parziale. Riduci le fonti o la cronologia, oppure aumenta il
+budget del contesto.
 `CHATIA_DOCUMENT_STORAGE_DIR` indica una directory privata fuori dalle
 directory pubbliche del frontend. Il nome fisico dei file e' generato dal
 backend. Gli stati di elaborazione sono `uploaded`, `processing`, `ready` ed
@@ -161,8 +207,11 @@ possono essere usati da altre chat. Sono inclusi nella ricerca della propria
 conversazione anche quando si applicano filtri all'archivio condiviso.
 
 L'indicizzazione iniziale usa frammenti testuali con riferimenti a pagina,
-paragrafo, riga o foglio/celle. La ricerca e' lessicale; non richiede API
-esterne o embedding hosted. I documenti attivi dell'archivio sono condivisi tra gli utenti autenticati,
+paragrafo, riga o foglio/celle. La ricerca e' lessicale; i frammenti individuano
+le fonti e le posizioni delle citazioni, mentre al modello viene fornito il
+testo estratto completo di ciascun documento recuperato, entro il budget del
+contesto. Non richiede API esterne o embedding hosted. I documenti attivi
+dell'archivio sono condivisi tra gli utenti autenticati,
 come assunzione iniziale dello SRS. Il provider viene chiamato anche quando il
 retrieval non trova frammenti pertinenti; in tal caso la risposta non include
 citazioni documentali e il modello viene istruito a non dichiarare di aver
@@ -186,7 +235,13 @@ Impostare in `.env` almeno `CHATIA_POSTGRES_PASSWORD` (solo lettere, numeri e
 trattini), `CHATIA_JWT_SECRET` e, per creare il primo amministratore,
 `CHATIA_ADMIN_EMAIL` con `CHATIA_ADMIN_PASSWORD` (almeno 12 caratteri). Il
 backend accetta anche i nomi `CHATIA_BOOTSTRAP_ADMIN_EMAIL` e
-`CHATIA_BOOTSTRAP_ADMIN_PASSWORD`. Avviare i container:
+`CHATIA_BOOTSTRAP_ADMIN_PASSWORD`. Impostare anche
+`CHATIA_DEMO_USER_PASSWORD` e `CHATIA_DEMO_CONTENT_MANAGER_PASSWORD` (almeno
+12 caratteri ciascuna; e' consigliato che siano diverse) per creare gli account
+demo. Compose importa i documenti
+da `dati_test` a ogni avvio dell'API; i file originali sono montati in sola
+lettura e copiati nel volume persistente dei documenti. Per ambienti diversi
+dallo sviluppo impostare `CHATIA_SEED_TEST_DATA=false`. Avviare i container:
 
 ```powershell
 docker compose up --build -d

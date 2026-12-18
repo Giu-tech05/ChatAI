@@ -33,6 +33,10 @@ services:
       CHATIA_DOCUMENT_STORAGE_DIR: /data/documents
       CHATIA_MAX_UPLOAD_SIZE_BYTES: ${CHATIA_MAX_UPLOAD_SIZE_BYTES:-1048576}
       CHATIA_MAX_DOCUMENT_TEXT_CHARACTERS: ${CHATIA_MAX_DOCUMENT_TEXT_CHARACTERS:-8000}
+      CHATIA_SEED_TEST_DATA: ${CHATIA_SEED_TEST_DATA:-true}
+      CHATIA_TEST_DATA_DIR: /seed-data
+      CHATIA_DEMO_USER_PASSWORD: ${CHATIA_DEMO_USER_PASSWORD:-}
+      CHATIA_DEMO_CONTENT_MANAGER_PASSWORD: ${CHATIA_DEMO_CONTENT_MANAGER_PASSWORD:-}
       CHATIA_JWT_SECRET: ${CHATIA_JWT_SECRET:?Set CHATIA_JWT_SECRET in .env}
       CHATIA_ADMIN_EMAIL: ${CHATIA_ADMIN_EMAIL:-}
       CHATIA_ADMIN_PASSWORD: ${CHATIA_ADMIN_PASSWORD:-}
@@ -42,6 +46,7 @@ services:
       - "8000:8000"
     volumes:
       - chatai-documents:/data/documents
+      - ./dati_test:/seed-data:ro
     depends_on:
       db:
         condition: service_healthy
