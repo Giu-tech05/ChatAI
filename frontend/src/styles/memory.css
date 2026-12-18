@@ -1,0 +1,139 @@
+.memory-date-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.memory-form-actions,
+.memory-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.memory-form-actions .primary-button {
+  min-height: 42px;
+}
+
+.memory-list,
+.memory-suggestion-list {
+  display: grid;
+  gap: 10px;
+  max-height: 620px;
+  overflow-y: auto;
+}
+
+.memory-entry,
+.memory-suggestion {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #eceef4;
+  border-radius: 11px;
+  background: #fcfcfe;
+}
+
+.memory-entry-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.memory-category {
+  color: #625bd6;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.memory-entry h3,
+.memory-suggestion h3 {
+  margin: 4px 0 0;
+  color: #3e4257;
+  font-size: 13px;
+}
+
+.memory-status {
+  padding: 5px 7px;
+  border-radius: 7px;
+  color: #85899a;
+  background: #f0f1f5;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.memory-status.current {
+  color: #36795b;
+  background: #eaf7f0;
+}
+
+.memory-content,
+.memory-suggestion > p {
+  margin: 10px 0;
+  color: #62677a;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.memory-provenance,
+.memory-validity {
+  margin: 5px 0 0;
+  color: #9095a5;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.memory-entry-actions {
+  margin-top: 11px;
+}
+
+.danger-button {
+  color: #a64e4a;
+}
+
+.danger-button:hover {
+  border-color: #efcfcd;
+  color: #963d39;
+  background: #fff7f6;
+}
+
+.memory-suggestions {
+  margin-top: 17px;
+}
+
+.memory-suggestions .admin-section-heading {
+  align-items: flex-start;
+}
+
+.memory-suggestions .admin-section-heading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.memory-suggestion-list {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  max-height: none;
+  margin-top: 14px;
+}
+
+.memory-suggestion blockquote {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-left: 2px solid #c9c6f5;
+  color: #818697;
+  background: #f7f6ff;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.memory-suggestion .primary-button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+

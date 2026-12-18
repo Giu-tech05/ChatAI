@@ -1,0 +1,256 @@
+@media (max-width: 760px) {
+  .app-shell {
+    display: block;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(82vw, 300px);
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    box-shadow: 16px 0 45px rgba(27, 31, 65, 0.12);
+    transform: translateX(-105%);
+    transition: transform 200ms ease;
+  }
+
+  .sidebar-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .mobile-backdrop {
+    position: fixed;
+    z-index: 2;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgba(34, 37, 61, 0.3);
+  }
+
+  .main-panel {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .topbar {
+    gap: 8px;
+    min-height: 68px;
+    padding: 0 18px;
+  }
+
+  .menu-button {
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    border: 1px solid #e7e8ef;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  .menu-button span {
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: #62677a;
+  }
+
+  .topbar-status {
+    gap: 7px;
+    font-size: 11px;
+  }
+
+  .topbar-user {
+    display: none;
+  }
+
+  .topbar-context {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .topbar-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-toggle-button {
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+
+  .admin-grid,
+  .admin-history-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .documents-page {
+    padding: 23px 15px 32px;
+  }
+
+  .documents-page > .admin-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .documents-heading-actions {
+    justify-content: flex-start;
+  }
+
+  .documents-upload-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .documents-upload-file,
+  .documents-upload-wide {
+    grid-column: auto;
+  }
+
+  .document-edit-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-edit-wide {
+    grid-column: auto;
+  }
+
+  .documents-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .documents-filters label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .documents-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .documents-type-column {
+    display: none;
+  }
+
+  .admin-page {
+    padding: 23px 15px 32px;
+  }
+
+  .memory-suggestions .admin-section-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .memory-suggestions .admin-section-heading > button {
+    align-self: flex-start;
+  }
+
+  .admin-card {
+    padding: 16px;
+  }
+
+  .admin-user-row {
+    grid-template-columns: minmax(90px, 1fr) minmax(90px, 0.72fr) auto;
+    gap: 6px;
+    padding: 7px;
+  }
+
+  .admin-status-button {
+    padding: 0 6px;
+  }
+
+  .auth-card {
+    padding: 30px 24px;
+  }
+
+  .welcome-view {
+    padding: 40px 22px 65px;
+  }
+
+  .welcome-view h1 {
+    max-width: 470px;
+    font-size: clamp(31px, 8vw, 42px);
+  }
+
+  .welcome-copy {
+    max-width: 370px;
+    font-size: 14px;
+  }
+
+  .messages-area {
+    padding: 26px 17px 20px;
+  }
+
+  .message-content {
+    max-width: 84%;
+  }
+
+  .composer-wrap {
+    width: calc(100% - 28px);
+    margin-bottom: 14px;
+  }
+
+  .source-filter-panel {
+    width: calc(100% - 28px);
+  }
+
+  .conversation-attachments {
+    width: calc(100% - 28px);
+  }
+
+  .error-banner {
+    margin: 11px 14px 0;
+  }
+}
+
+@media (max-width: 500px) {
+  .topbar-status {
+    display: none;
+  }
+
+  .topbar {
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  .topbar .eyebrow {
+    display: none;
+  }
+
+  .topbar-title {
+    font-size: 12px;
+  }
+
+  .topbar .admin-toggle-button {
+    padding: 6px;
+    font-size: 9px;
+  }
+
+  .conversation-attachments-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .documents-category-column {
+    display: none;
+  }
+
+  .documents-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

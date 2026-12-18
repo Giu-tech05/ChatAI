@@ -1,0 +1,373 @@
+.documents-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 30px clamp(18px, 3vw, 42px) 42px;
+}
+
+.documents-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.documents-upload-form {
+  margin-bottom: 17px;
+}
+
+.documents-upload-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.documents-upload-fields label {
+  display: grid;
+  gap: 6px;
+  color: #6f7486;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.documents-upload-fields input,
+.documents-upload-fields textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 10px;
+  border: 1px solid #e4e6ee;
+  border-radius: 8px;
+  color: #41455a;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.documents-upload-fields textarea {
+  resize: vertical;
+}
+
+.documents-upload-file,
+.documents-upload-wide {
+  grid-column: 1 / -1;
+}
+
+.documents-category-picker {
+  margin: 15px 0 0;
+  padding: 11px 12px 12px;
+  border: 1px solid #e4e6ee;
+  border-radius: 8px;
+}
+
+.documents-category-picker legend {
+  padding: 0 5px;
+  color: #6f7486;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.documents-category-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 18px;
+}
+
+.documents-category-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #62677a;
+  font-size: 12px;
+}
+
+.documents-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.document-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.document-replacement-form {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 15px;
+}
+
+.document-replacement-form label,
+.document-edit-form label {
+  display: grid;
+  gap: 6px;
+  color: #6f7486;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.document-replacement-form input,
+.document-edit-form input:not([type='checkbox']),
+.document-edit-form textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #e4e6ee;
+  border-radius: 8px;
+  color: #41455a;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.document-edit-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 17px;
+  padding: 13px;
+  border: 1px solid #ececf4;
+  border-radius: 9px;
+  background: #fcfcff;
+}
+
+.document-edit-form textarea {
+  resize: vertical;
+}
+
+.document-edit-wide {
+  grid-column: 1 / -1;
+}
+
+.documents-filters {
+  display: grid;
+  grid-template-columns: minmax(190px, 2fr) repeat(3, minmax(130px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 17px;
+}
+
+.documents-filters label {
+  display: grid;
+  gap: 6px;
+  color: #6f7486;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.documents-filters input,
+.documents-filters select {
+  width: 100%;
+  min-height: 39px;
+  padding: 0 10px;
+  border: 1px solid #e4e6ee;
+  border-radius: 8px;
+  color: #41455a;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.documents-filters input:focus,
+.documents-filters select:focus {
+  border-color: #aaa6ed;
+}
+
+.documents-filter-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.documents-filter-actions .primary-button {
+  min-height: 37px;
+  padding: 0 14px;
+  font-size: 11px;
+}
+
+.documents-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(270px, 0.75fr);
+  gap: 17px;
+  align-items: start;
+}
+
+.documents-list-card,
+.document-detail-card {
+  min-width: 0;
+}
+
+.documents-inline-status {
+  color: #9297a7;
+  font-size: 11px;
+}
+
+.documents-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.documents-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.documents-table th {
+  padding: 9px 10px;
+  border-bottom: 1px solid #eceef4;
+  color: #9297a7;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.documents-table td {
+  padding: 10px;
+  border-bottom: 1px solid #f0f1f5;
+  color: #62677a;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+.documents-table tbody tr.selected {
+  background: #faf9ff;
+}
+
+.document-select {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 140px;
+  padding: 2px 0;
+  border: 0;
+  color: #45495c;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.document-select strong,
+.document-select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-select strong {
+  color: #41455a;
+  font-size: 12px;
+}
+
+.document-select span {
+  color: #9297a7;
+  font-size: 10px;
+}
+
+.document-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: #777d8e;
+  background: #f0f1f5;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.document-status.uploaded {
+  color: #8a641c;
+  background: #fff6df;
+}
+
+.document-status.processing {
+  color: #4b5e9d;
+  background: #edf1ff;
+}
+
+.document-status.ready {
+  color: #36795b;
+  background: #eaf7f0;
+}
+
+.document-status.error {
+  color: #9c4540;
+  background: #fff0ef;
+}
+
+.documents-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  color: #818697;
+  font-size: 11px;
+}
+
+.documents-pagination > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.document-detail-card > h2 {
+  margin: 0 0 14px;
+  color: #383c51;
+  font-size: 15px;
+}
+
+.document-detail-heading {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  margin-bottom: 16px;
+}
+
+.document-detail-heading h3 {
+  margin: 0;
+  color: #3e4257;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.document-detail dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.document-detail dl > div {
+  display: grid;
+  gap: 4px;
+}
+
+.document-detail dt {
+  color: #9297a7;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.document-detail dd {
+  margin: 0;
+  color: #55596c;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.document-detail .document-hash {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10px;
+}
+

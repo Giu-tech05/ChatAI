@@ -1,0 +1,75 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: chatai
+      POSTGRES_USER: chatai
+      POSTGRES_PASSWORD: ${CHATIA_POSTGRES_PASSWORD:?Copy .env.example to .env and set a local password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - chatai-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatai -d chatai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      CHATIA_DATABASE_URL: postgresql+psycopg://chatai:${CHATIA_POSTGRES_PASSWORD:?Set CHATIA_POSTGRES_PASSWORD in .env}@db:5432/chatai
+      CHATIA_CORS_ORIGINS: '["http://localhost:5173","http://127.0.0.1:5173","http://localhost:8080"]'
+      CHATIA_AI_BASE_URL: ${CHATIA_AI_BASE_URL:-http://host.docker.internal:11434/v1}
+      CHATIA_AI_API_MODE: ${CHATIA_AI_API_MODE:-ollama}
+      CHATIA_AI_MODEL: ${CHATIA_AI_MODEL:-qwen3.5:0.8b}
+      CHATIA_AI_API_KEY: ${CHATIA_AI_API_KEY:-}
+      CHATIA_AI_TIMEOUT_SECONDS: ${CHATIA_AI_TIMEOUT_SECONDS:-45}
+      CHATIA_AI_TEMPERATURE: ${CHATIA_AI_TEMPERATURE:-0.2}
+      CHATIA_AI_CONTEXT_CHARACTERS: ${CHATIA_AI_CONTEXT_CHARACTERS:-12000}
+      CHATIA_AI_MAX_RETRIEVAL_CHUNKS: ${CHATIA_AI_MAX_RETRIEVAL_CHUNKS:-}
+      CHATIA_DOCUMENT_STORAGE_DIR: /data/documents
+      CHATIA_MAX_UPLOAD_SIZE_BYTES: ${CHATIA_MAX_UPLOAD_SIZE_BYTES:-1048576}
+      CHATIA_MAX_DOCUMENT_TEXT_CHARACTERS: ${CHATIA_MAX_DOCUMENT_TEXT_CHARACTERS:-8000}
+      CHATIA_JWT_SECRET: ${CHATIA_JWT_SECRET:?Set CHATIA_JWT_SECRET in .env}
+      CHATIA_ADMIN_EMAIL: ${CHATIA_ADMIN_EMAIL:-}
+      CHATIA_ADMIN_PASSWORD: ${CHATIA_ADMIN_PASSWORD:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    volumes:
+      - chatai-documents:/data/documents
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  chatai-postgres-data:
+  chatai-documents:

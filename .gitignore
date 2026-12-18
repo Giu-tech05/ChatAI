@@ -1,0 +1,46 @@
+# Local environment and credentials
+**/.env
+**/.env.*
+!**/.env.example
+**/secrets/
+**/credentials.json
+**/service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases, uploads, and extracted documents
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+**/document_storage/
+**/uploads/
+
+# Python
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+.coverage
+htmlcov/
+
+# Node and build output
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/coverage/
+**/.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Local logs and editor/OS files
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
